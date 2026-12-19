@@ -524,6 +524,10 @@ html[data-theme=dark] body.temporary-mode .progress-articles strong{color:#f5d7a
 
 /* Answer actions, numeric table comparison, and opt-in dictation */
 .chat-message.assistant .message-actions{margin:13px 0 0;border-top:1px solid #d5e0d4;padding-top:8px}
+.chat-message.assistant.research-failure .message-content{color:#8a3b2f}
+.chat-message.assistant .failure-actions{margin:13px 0 0;border-top:1px solid #d5e0d4;padding-top:8px}
+.chat-message.assistant .failure-actions .retry-research{border:1px solid #8a3b2f;background:transparent;color:#8a3b2f;border-radius:6px;padding:6px 14px;font:inherit;cursor:pointer}
+.chat-message.assistant .failure-actions .retry-research:hover{background:#8a3b2f;color:#fff}
 .copy-answer,.table-chart-toggle{border:1px solid var(--line,#c8d8cd);background:transparent;color:var(--forest);border-radius:8px;padding:5px 9px;font:600 11px "DM Sans",sans-serif;cursor:pointer}
 .copy-answer:hover,.table-chart-toggle:hover{background:#edf4e9}
 .answer-table-scroll{max-width:100%;overflow-x:auto;margin:10px 0}

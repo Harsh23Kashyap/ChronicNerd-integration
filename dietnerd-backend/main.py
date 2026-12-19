@@ -1292,7 +1292,7 @@ def _run_research_with_key(user_query, request_id, email, conversation_id, tempo
         logging.error("Research request failed: %s (status=%s; causes=%s)",
                       type(exc).__name__, status if isinstance(status, int) else "n/a",
                       ">".join(cause_types) if cause_types else "none")
-        loop.run_until_complete(send_update(request_id, {"end_output": "Research could not finish. Please try again.", "relevant_articles": [], "citations_obj": {}, "citations": []}))
+        loop.run_until_complete(send_update(request_id, {"end_output": "Research could not finish. Please try again.", "failed": True, "failure_kind": "service", "relevant_articles": [], "citations_obj": {}, "citations": []}))
 
 def update_conversation_title(email: str, conversation_id: str):
     """Generate a short topic title from this owner's saved conversation turns."""

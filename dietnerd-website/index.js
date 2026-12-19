@@ -1199,6 +1199,45 @@ function appendFollowups(content, question, answer) {
     content.append(box);
 }
 
+// A generation that came back with nothing to show is a failure, not an answer.
+// The marker is structural: an explicit failed flag, or no citations, articles or
+// ledger at all. A service that does not send the flag yet therefore fails closed
+// instead of passing a failure off as an answer.
+function isFailedResult(result) {
+    if (!result) return true;
+    if (result.failed === true) return true;
+    const articles = Array.isArray(result.relevant_articles) ? result.relevant_articles : [];
+    const citations = Array.isArray(result.citations) ? result.citations : [];
+    const ledger = Array.isArray(result.evidence_ledger) ? result.evidence_ledger : [];
+    const objects = result.citations_obj && typeof result.citations_obj === 'object' ? Object.keys(result.citations_obj) : [];
+    // A real answer records its turn in session memory; the failure payload does
+    // not. Without the marker, absence of everything else is what identifies it.
+    const recorded = Boolean(result.session_memory_entry);
+    return !recorded && articles.length === 0 && citations.length === 0 && ledger.length === 0 && objects.length === 0;
+}
+
+// A failed turn keeps the question and offers one way forward: retry it. Nothing
+// answer-only belongs here - no Copy, no follow-ups, no citation panel.
+function showResearchFailure(text, question, retry) {
+    const content = appendChatMessage('assistant', text);
+    content.closest('.chat-message')?.classList.add('research-failure');
+    content.querySelector('.message-actions')?.remove();
+    const actions = document.createElement('div');
+    actions.className = 'failure-actions';
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'retry-research';
+    again.textContent = 'Retry';
+    again.setAttribute('aria-label', 'Retry this question');
+    again.addEventListener('click', () => {
+        if (questionInFlight) return;
+        document.getElementById('question').value = question;
+        retry();
+    });
+    actions.append(again);
+    content.append(actions);
+}
+
 function showAssistantAnswer(answer, ledger = [], question = '', storedSources = null, replay = null, audit = null) {
     const content = appendChatMessage('assistant', answer, [], storedSources);
     appendEvidenceLedger(content, ledger);
@@ -1453,6 +1492,10 @@ async function generateAnswer(question) {
         }
         const result = await runGeneration(question, pending);
         pending.remove();
+        if (isFailedResult(result)) {
+            showResearchFailure(result.end_output || 'Research could not finish. Please try again.', question, () => generateAnswer(question));
+            return;
+        }
         showAssistantAnswer(result.end_output, result.evidence_ledger || [], question, result.session_memory_entry?.sources || null, pending.replay(), result.research_audit || null);
         if (temporaryChat) temporaryTurns.push({raw_question: question.slice(0, 2000), answer: result.end_output.slice(0, 15000)});
         refreshTitleAfterAnswer(getConversationId());
@@ -1472,6 +1515,10 @@ async function answerFromAttachment(question) {
     try {
         const result = await runGeneration(question, pending);
         pending.remove();
+        if (isFailedResult(result)) {
+            showResearchFailure(result.end_output || 'Research could not finish. Please try again.', question, () => answerFromAttachment(question));
+            return;
+        }
         showAssistantAnswer(result.end_output, result.evidence_ledger || [], question, result.session_memory_entry?.sources || null, pending.replay(), result.research_audit || null);
         refreshTitleAfterAnswer(getConversationId());
     } catch (err) {
