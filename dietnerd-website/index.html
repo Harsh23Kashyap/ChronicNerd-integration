@@ -182,8 +182,11 @@
         <p id="delete-dialog-error" role="alert" hidden></p>
         <div class="delete-dialog-actions"><button type="button" id="delete-dialog-cancel">Keep conversation</button><button type="button" id="delete-dialog-confirm">Delete conversation</button></div>
     </dialog>
-    <script src="vendor/jspdf.umd.min.js?v=20260926-3"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- The session check comes before the heavy scripts. A blocking script that
+         stalls (the PDF bundle below is fetched from a CDN) stops HTML parsing where
+         it sits, so everything after it -- including the check that removes the
+         "Opening DietChat" overlay and its 12 second guard -- never runs, and the
+         page sits on the overlay forever with no error. -->
     <script src="env.js"></script>
     <script src="api.js"></script>
     <script>
@@ -217,6 +220,10 @@
             });
         })();
     </script>
+    <script src="vendor/jspdf.umd.min.js?v=20260926-3"></script>
+    <!-- Deferred so a slow or blocked CDN cannot hold up parsing; nothing here needs
+         it until a PDF export is asked for. -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="addons.js"></script>
     <script src="index.js?v=20261002-queue"></script>
     <script src="account.js?v=20260926-3"></script>
